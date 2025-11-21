@@ -1,6 +1,7 @@
 // client/src/App.jsx
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import LandingPage from './pages/LandingPage';
 import Sidebar from './components/Sidebar.jsx';
 import Login from './pages/Auth/Login.jsx';
 import Register from './pages/Auth/Register.jsx';
@@ -31,54 +32,49 @@ function PublicRoute({ children }) {
 function AppContent() {
   const { user, loading } = useAuth();
 
-  if (loading) return <div className="h-screen flex items-center justify-center text-2xl">Loading...</div>;
-
-  // PUBLIC PAGES (Login & Register)
-  if (!user) {
+  if (loading) {
     return (
-      <Routes>
-        
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    );
-  }
-
-  // DOCTOR DASHBOARD — with Sidebar
-  if (user.role === 'doctor') {
-    return (
-      <div className="flex h-screen bg-gray-50">
-        <Sidebar />
-        <div className="flex-1 overflow-auto">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/patients" element={<PatientsList />} />
-            <Route path="/patients/new" element={<NewPatient />} />
-            <Route path="/patients/:id" element={<PatientDetails />} />
-            <Route path="/appointments" element={<AppointmentsList />} />
-            <Route path="/calendar" element={<CalendarView />} />
-            <Route path="/records" element={<MedicalRecords />} />
-            <Route path="/records/:patientId" element={<RecordDetails />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
-  // PATIENT PORTAL — NO SIDEBAR, FULL SCREEN, BEAUTIFUL
   return (
-    <Routes>
-      <Route path="/patient" element={<PatientDashboard />} />
-      <Route path="/patient/book" element={<PatientBookAppointment />} />
-      <Route path="/patient/records" element={<PatientRecords />} />
-      <Route path="*" element={<Navigate to="/patient" replace />} />
-    </Routes>
+    <div className="min-h-screen bg-gray-50">
+      <Routes>
+        {/* Public routes */}
+        <Route 
+          path="/" 
+          element={!user ? <LandingPage /> : <Navigate to="/patient" />} 
+        />
+        <Route 
+          path="/login" 
+          element={!user ? <Login /> : <Navigate to="/patient" />} 
+        />
+        <Route 
+          path="/register" 
+          element={!user ? <Register /> : <Navigate to="/patient" />} 
+        />
+        
+        {/* Protected routes */}
+        <Route 
+          path="/patient/*" 
+          element={user ? <PatientLayout /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/doctor/*" 
+          element={user ? <DoctorLayout /> : <Navigate to="/login" />} 
+        />
+        
+        {/* Fallback route */}
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
+    </div>
   );
 }
 
-export default function App() {
+function App() {
   return (
     <Router>
       <AuthProvider>
@@ -87,3 +83,5 @@ export default function App() {
     </Router>
   );
 }
+
+export default App;
